@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { m } from "framer-motion";
 import { AuthHeader } from "@/features/auth/components/AuthHeader";
 import { AuthFormFields } from "@/features/auth/components/AuthFormFields";
+import { RolePicker, type AccountRole } from "@/features/auth/components/RolePicker";
 import { AuthSidebar } from "@/features/auth/components/AuthSidebar";
 
 export default function Auth() {
@@ -14,6 +15,7 @@ export default function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [selectedRole, setSelectedRole] = useState<AccountRole | "">("");
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const navigate = useNavigate();
@@ -44,6 +46,11 @@ export default function Auth() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cooldown > 0) return;
+
+    if (!isLogin && !isForgotPassword && !selectedRole) {
+      toast.error("Please choose how you'll use Linkup to continue.");
+      return;
+    }
 
     setLoading(true);
 
@@ -115,19 +122,54 @@ export default function Auth() {
           navigate("/");
         }
       } else {
+        if (!selectedRole) return;
+
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { display_name: displayName },
+            data: { display_name: displayName, role: selectedRole },
           },
         });
         if (error) throw error;
 
         if (data.session) {
+          // The DB trigger normally assigns the requested role and completes onboarding.
+          // Mirror it here so behaviour stays consistent if a database is running an
+          // older trigger that does not read the role metadata yet.
+          if (data.user) {
+            const { error: roleError } = await supabase
+              .from("user_roles")
+              .insert({ user_id: data.user.id, role: selectedRole });
+
+            if (roleError && roleError.code !== "23505") {
+              console.warn("Could not assign role during signup:", roleError.message);
+            }
+
+            const { error: profileError } = await supabase
+              .from("profiles")
+              .update({ onboarding_completed: true })
+              .eq("id", data.user.id);
+
+            if (profileError) {
+              console.warn(
+                "Could not mark onboarding complete during signup:",
+                profileError.message
+              );
+            }
+          }
+
           toast.success("Account created!");
-          navigate("/onboarding");
+          const destination =
+            selectedRole === "seller"
+              ? "/dashboard"
+              : selectedRole === "logistics"
+                ? "/logistics"
+                : selectedRole === "promoter"
+                  ? "/promoter-dashboard"
+                  : "/";
+          navigate(destination);
         } else {
           toast.success("Check your email to confirm your account!");
         }
@@ -188,12 +230,14 @@ export default function Auth() {
               setDisplayName={setDisplayName}
             />
 
-
+            {!isLogin && !isForgotPassword && (
+              <RolePicker value={selectedRole} onChange={setSelectedRole} />
+            )}
 
             <Button
               type="submit"
               className="w-full h-12 rounded-xl font-semibold text-[15px] bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all"
-              disabled={loading || cooldown > 0}
+              disabled={loading || cooldown > 0 || (!isLogin && !isForgotPassword && !selectedRole)}
             >
               {loading ? (
                 <span className="flex items-center gap-2">

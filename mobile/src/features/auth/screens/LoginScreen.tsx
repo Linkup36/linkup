@@ -22,12 +22,17 @@ import { useNavigation } from '@react-navigation/native';
 import { colors } from '../../../theme/colors';
 import * as Haptics from 'expo-haptics';
 import { AdminMfaModal } from '../components/AdminMfaModal';
+import { LegalPolicyModal, LegalTab } from '../components/LegalPolicyModal';
 
 export function LoginScreen() {
   const navigation = useNavigation<any>();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [legalModal, setLegalModal] = useState<{ visible: boolean; tab: LegalTab }>({
+    visible: false,
+    tab: 'privacy',
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -302,10 +307,42 @@ export function LoginScreen() {
                   <Text style={styles.registerLink}>Sign Up</Text>
                 </TouchableOpacity>
               </View>
+
+              {/* Legal Links */}
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  color: '#64748b',
+                  textAlign: 'center',
+                  marginTop: 18,
+                  lineHeight: 17,
+                }}
+              >
+                By signing in, you agree to Linkup&apos;s{' '}
+                <Text
+                  style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
+                  onPress={() => setLegalModal({ visible: true, tab: 'terms' })}
+                >
+                  Terms &amp; Conditions
+                </Text>{' '}
+                and{' '}
+                <Text
+                  style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
+                  onPress={() => setLegalModal({ visible: true, tab: 'privacy' })}
+                >
+                  Privacy Policy
+                </Text>
+              </Text>
             </View>
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+
+      <LegalPolicyModal
+        visible={legalModal.visible}
+        initialTab={legalModal.tab}
+        onClose={() => setLegalModal((prev) => ({ ...prev, visible: false }))}
+      />
 
       {/* Admin Two-Factor Authentication Modal */}
       <AdminMfaModal

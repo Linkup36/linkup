@@ -41,6 +41,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../../../theme/colors';
 import * as Haptics from 'expo-haptics';
+import { LegalPolicyModal, LegalTab } from '../components/LegalPolicyModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const TOTAL_STEPS = 5;
@@ -88,6 +89,10 @@ export function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [legalModal, setLegalModal] = useState<{ visible: boolean; tab: LegalTab }>({
+    visible: false,
+    tab: 'privacy',
+  });
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const keyboardHeightAnim = useRef(new Animated.Value(0)).current;
 
@@ -794,12 +799,31 @@ export function RegisterScreen() {
 
             {!keyboardVisible && (
               <Text style={styles.termsText}>
-                By continuing, you agree to Linkup's Terms & Escrow Policy
+                By continuing, you agree to Linkup&apos;s{' '}
+                <Text
+                  style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
+                  onPress={() => setLegalModal({ visible: true, tab: 'terms' })}
+                >
+                  Terms &amp; Conditions
+                </Text>{' '}
+                and{' '}
+                <Text
+                  style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
+                  onPress={() => setLegalModal({ visible: true, tab: 'privacy' })}
+                >
+                  Privacy Policy
+                </Text>
               </Text>
             )}
           </Animated.View>
         </View>
       </KeyboardAvoidingView>
+
+      <LegalPolicyModal
+        visible={legalModal.visible}
+        initialTab={legalModal.tab}
+        onClose={() => setLegalModal((prev) => ({ ...prev, visible: false }))}
+      />
     </SafeView>
   );
 }
